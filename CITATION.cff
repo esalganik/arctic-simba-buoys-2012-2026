@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this analysis software, please cite this repository and the original buoy data."
+type: software
+title: "SIMBA buoy temperature, heating, and interface analysis (2012–2026)"
+authors:
+  - family-names: Salganik
+    given-names: Evgenii
+license: MIT
