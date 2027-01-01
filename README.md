@@ -1,7 +1,5 @@
 # Arctic SIMBA buoy data, 2012–2026
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25866737.svg)](https://doi.org/10.5281/zenodo.25866737)
-
 This repository contains measurements and derived snow and ice thickness for 73 Arctic Snow and Ice Mass Balance Array (SIMBA) buoys. Each buoy has environmental temperature, temperature changes after 30 and 120 seconds of heating, reviewed air–snow, snow–ice, and ice–water interfaces, and GPS positions. The instrument is described by [Jackson et al. (2013)](https://doi.org/10.1175/JTECH-D-13-00058.1).
 
 The raw buoy CSVs and deployment PDFs were downloaded from the [Sea Ice Portal](https://data.meereisportal.de/relaunch/buoy.php?buoytype=TB&region=n&buoystate=all&expedition=all&submit1=To+sue&active-tab1=method&ice-type=buoy&lang=de&timeline=buoy&active-tab2=buoy&showMaps=y&dateRepeat=n); see [Grosfeld et al. (2016)](https://doi.org/10.2312/polfor.2016.011). Raw files are not included in this repository.
@@ -37,6 +35,8 @@ ice thickness  = ice–water depth − snow–ice depth
 ```
 
 The interfaces are interpolated from reviewed picks on each stream's actual observation times. Snow thickness is constrained to be nonnegative; unavailable estimates are NaN. The files also contain the original manual picks on `time_manual`, screened GPS positions from the buoy TS files, original CSV GPS positions, and deployment metadata as global attributes. Time is in days since 1970-01-01 UTC. Temperature gradient and heating time derivative are calculated for figures and are not saved in NetCDF. The exported thickness series are not smoothed.
+
+Temperature and heating measurements are stored as 32-bit floats with lossless NetCDF-4 compression; interface depths and thicknesses remain 64-bit floats.
 
 Where the Sea Ice Portal links a PANGAEA record for the original buoy measurements, its DOI is stored as the NetCDF global attribute `source_measurements_doi`. These source records are separate from the interfaces picked for this repository. Running `S03_export_SIMBA_netcdf` without overwrite also adds missing source DOIs to existing NetCDF files.
 

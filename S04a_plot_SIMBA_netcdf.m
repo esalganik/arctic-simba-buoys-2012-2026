@@ -63,7 +63,7 @@ for ib=1:numel(files)
             curves{j}=interpolateInterface(manual{j},curveStart,endTimes(j));
         end
         curves{1}=limitAirSnowToSnowIce(curves{1},curves{2});
-        initial=initialInterfaces(file);
+        initial=initialInterfaces(file,ref);
         depths=initial(isfinite(initial));
         for j=1:3
             if ~isempty(manual{j}), depths=[depths,manual{j}(:,2)']; end %#ok<AGROW>
@@ -73,7 +73,9 @@ for ib=1:numel(files)
 
         fig=figure('Visible','off','Color','w','Position',[60 60 1600 960]);
         layout=tiledlayout(fig,2,2,'TileSpacing','compact','Padding','compact');
-        layout.Units='normalized'; layout.Position=[0.035 0.08 0.93 0.86];
+        % Leave room for the figure title, month labels, caption and the
+        % tick labels on the colorbars at the right edge.
+        layout.Units='normalized'; layout.Position=[0.055 0.11 0.84 0.77];
         for k=1:4
             ax=nexttile(layout,k);
             plotInterpolatedSamples(ax,times{k},z,data{k}');
@@ -82,7 +84,7 @@ for ib=1:numel(files)
             colormap(ax,cmaps{k}); clim(ax,limits{k}); colorbar(ax);
             ylabel(ax,'Distance below sensor 1 (m)');
             title(ax,titles{k},'Interpreter','tex');
-            datetick(ax,'x','dd-mmm','keeplimits'); ax.XTickLabelRotation=0;
+            datetick(ax,'x','mmm','keeplimits'); ax.XTickLabelRotation=0;
             for j=1:3
                 if ~isempty(curves{j})
                     plot(ax,curves{j}(:,1),curves{j}(:,2),':','Color',colors{j}, ...
@@ -101,8 +103,10 @@ for ib=1:numel(files)
         annotation(fig,'textbox',[0.03 0.015 0.94 0.04], ...
             'String',legendText, ...
             'EdgeColor','none','HorizontalAlignment','center','FontSize',10);
-        sgtitle(layout,sprintf('%s | SIMBA thermistor chain | sensor 1 at z=0; positive downward',buoyID), ...
-            'Interpreter','none');
+        annotation(fig,'textbox',[0.07 0.935 0.86 0.045], ...
+            'String',sprintf('%s | SIMBA thermistor chain | sensor 1 at z=0; positive downward',buoyID), ...
+            'EdgeColor','none','HorizontalAlignment','center', ...
+            'VerticalAlignment','middle','FontSize',14,'Interpreter','none');
         outFile=fullfile(plotDir,buoyID+'_netcdf_interfaces.png');
         exportgraphics(fig,outFile,'Resolution',180); close(fig);
         fprintf('[%d/%d] %s: saved %s\n',ib,numel(files),buoyID,outFile);
@@ -147,8 +151,10 @@ for j=1:3
 end
 end
 
-function initial=initialInterfaces(file)
-% Reproduce A05's deployment-reference priority using NC global attributes.
+function initial=initialInterfaces(file,referenceDepth)
+% Place initial deployment thicknesses relative to the snow-ice interface.
+% The plot uses sensor 1 as z=0, so convert the NetCDF snow-ice reference
+% back to that coordinate system before applying thickness offsets.
 initial=nan(1,3);
 snow=readAttribute(file,'initial_snow_depth_m');
 ice=readAttribute(file,'initial_ice_thickness_m');
@@ -166,8 +172,15 @@ end
 if isfinite(airID), initial(1)=(airID-1)*0.02; end
 if isfinite(snowIceID), initial(2)=(snowIceID-1)*0.02; end
 if isfinite(iceWaterID), initial(3)=(iceWaterID-1)*0.02; end
-if ~isfinite(initial(1))&&isfinite(initial(2))&&isfinite(snow), initial(1)=initial(2)-snow; end
-if ~isfinite(initial(3))&&isfinite(initial(2))&&isfinite(ice), initial(3)=initial(2)+ice; end
+if ~isfinite(initial(2))&&isfinite(referenceDepth)
+    initial(2)=referenceDepth;
+end
+if ~isfinite(initial(1))&&isfinite(initial(2))&&isfinite(snow)
+    initial(1)=initial(2)-snow;
+end
+if ~isfinite(initial(3))&&isfinite(initial(2))&&isfinite(ice)
+    initial(3)=initial(2)+ice;
+end
 end
 
 function curve=interpolateInterface(points,startTime,endTime)

@@ -1,14 +1,15 @@
-function S03_export_SIMBA_netcdf(buoyFilter, overwriteExisting)
+function S03_export_SIMBA_netcdf(buoyFilter, overwriteExisting, outDir)
 % Export one NetCDF file per SIMBA buoy, following the CONTRASTS variable set.
 % Air-snow, snow-ice and ice-water follow the saved A03 manual picks.
 % Run S03_export_SIMBA_netcdf or S03_export_SIMBA_netcdf('2012T29').
+% Optional outDir writes a separate set without replacing the main exports.
 
 if nargin<1, buoyFilter=''; end
 if nargin<2, overwriteExisting=false; end
 root=fileparts(mfilename('fullpath'));
 dataDir=fullfile(root,'processed');
 pickDir=fullfile(root,'manual_interfaces');
-outDir=fullfile(root,'export_netcdf');
+if nargin<3||isempty(outDir), outDir=fullfile(root,'export_netcdf'); end
 if ~isfolder(dataDir), error('Processed data folder not found: %s',dataDir); end
 if ~isfolder(outDir), mkdir(outDir); end
 metadataFile=fullfile(root,'deployment_metadata.csv');
@@ -277,9 +278,15 @@ ncwriteatt(file,['longitude_' suffix],'ancillary_variables',flagName);
 end
 
 function writeMatrix(file,name,dim,X,z,longName,units)
+% Raw thermistor values are recorded on a 0.0625 deg C grid in nearly all
+% cases. The full-dataset precision diagnostic found that single changes
+% at most 5.86e-5 deg C, well below that measurement step. Deflate and
+% shuffle keep each NetCDF file directly usable while reducing disk size.
+chunkSize=[min(size(X,1),256),numel(z)];
 nccreate(file,name,'Dimensions',{dim,size(X,1),'depth',numel(z)}, ...
-    'Datatype','double','FillValue',NaN);
-ncwrite(file,name,double(X));
+    'Datatype','single','FillValue',single(NaN), ...
+    'ChunkSize',chunkSize,'DeflateLevel',4,'Shuffle',true);
+ncwrite(file,name,single(X));
 ncwriteatt(file,name,'long_name',longName); ncwriteatt(file,name,'units',units);
 ncwriteatt(file,name,'coordinates',[dim ' depth latitude_' erase(dim,'time_') ' longitude_' erase(dim,'time_')]);
 end
