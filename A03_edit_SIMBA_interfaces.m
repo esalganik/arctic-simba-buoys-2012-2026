@@ -6,7 +6,7 @@ function A03_edit_SIMBA_interfaces
 clearvars; close all; clc
 outputRoot=fileparts(mfilename('fullpath'));
 dataDir=fullfile(outputRoot,'processed'); selectionDir=fullfile(outputRoot,'manual_interfaces');
-cmapDir=fullfile(outputRoot,'colormaps');clc
+cmapDir=fullfile(outputRoot,'colormaps');
 V=load(fullfile(cmapDir,'vik.mat'),'vik'); O=load(fullfile(cmapDir,'oslo.mat'),'oslo');
 vik=V.vik; oslo=flipud(O.oslo);
 if ~isfolder(dataDir), error('Processed data folder not found: %s',dataDir); end

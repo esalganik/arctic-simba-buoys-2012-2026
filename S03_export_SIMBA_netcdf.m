@@ -14,6 +14,9 @@ if ~isfolder(outDir), mkdir(outDir); end
 metadataFile=fullfile(root,'deployment_metadata.csv');
 if isfile(metadataFile), metadata=readtable(metadataFile,'TextType','string');
 else, metadata=table; end
+doiFile=fullfile(root,'buoy_source_dois.csv');
+if isfile(doiFile), sourceDOIs=readtable(doiFile,'Delimiter',',','TextType','string');
+else, sourceDOIs=table; end
 files=dir(fullfile(dataDir,'*_processed.mat'));
 excluded=readExcludedBuoys(fullfile(root,'exclude_buoys.txt'));
 files=files(arrayfun(@(f)~isExcludedBuoy(erase(f.name,'_processed.mat'),excluded),files));
@@ -22,11 +25,21 @@ if strlength(string(buoyFilter))>0
 end
 if isempty(files), warning('No matching non-excluded processed buoys.'); return; end
 
-nWritten=0; nSkipped=0;
+nWritten=0; nSkipped=0; nDOIUpdated=0;
 for ib=1:numel(files)
     buoyID=string(erase(files(ib).name,'_processed.mat'));
     outFile=fullfile(outDir,char(buoyID+".nc"));
+    sourceDOI=sourceDoiForBuoy(sourceDOIs,buoyID);
     if isfile(outFile)&&~overwriteExisting
+        try
+            if writeSourceDoi(outFile,sourceDOI)
+                nDOIUpdated=nDOIUpdated+1;
+                fprintf('[%d/%d] %s: added source-measurement DOI to existing NetCDF.\n', ...
+                    ib,numel(files),buoyID);
+            end
+        catch ME
+            warning('%s: could not update source DOI: %s',buoyID,ME.message);
+        end
         fprintf('[%d/%d] %s: NetCDF already exists; skipped.\n',ib,numel(files),buoyID);
         nSkipped=nSkipped+1; continue
     end
@@ -101,6 +114,7 @@ for ib=1:numel(files)
         writeManualPicks(tempFile,picks,referenceDepth);
         writeGlobalAttributes(tempFile,buoyID,initial,referenceDepth,referenceSource, ...
             nnz(cellfun(@isempty,picks)));
+        writeSourceDoi(tempFile,sourceDOI);
         replaceNetCDF(tempFile,outFile);
         nWritten=nWritten+1;
         fprintf('[%d/%d] %s: wrote %s\n',ib,numel(files),buoyID,outFile);
@@ -118,6 +132,30 @@ for ib=1:numel(files)
     end
 end
 fprintf('NetCDF export complete: %d written, %d skipped. Folder: %s\n',nWritten,nSkipped,outDir);
+fprintf('Existing NetCDF files with newly added source DOI: %d.\n',nDOIUpdated);
+end
+
+function doi=sourceDoiForBuoy(sourceDOIs,buoyID)
+doi="";
+if isempty(sourceDOIs), return; end
+idx=find(strcmpi(string(sourceDOIs.buoy_id),buoyID));
+if numel(idx)>1, error('%s has duplicate rows in buoy_source_dois.csv.',buoyID); end
+if ~isempty(idx), doi=strtrim(string(sourceDOIs.source_doi(idx))); end
+end
+
+function changed=writeSourceDoi(file,doi)
+% The Sea Ice Portal links to original measurements, not derived interfaces.
+changed=false;
+if strlength(doi)==0||ismissing(doi), return; end
+attribute='source_measurements_doi';
+try
+    old=string(ncreadatt(file,'/',attribute));
+    if old==doi, return; end
+catch
+    % A missing attribute is expected for exports made before DOI import.
+end
+ncwriteatt(file,'/',attribute,char(doi));
+changed=true;
 end
 
 function replaceNetCDF(tempFile,outFile)

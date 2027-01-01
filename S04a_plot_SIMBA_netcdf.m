@@ -63,7 +63,7 @@ for ib=1:numel(files)
             curves{j}=interpolateInterface(manual{j},curveStart,endTimes(j));
         end
         curves{1}=limitAirSnowToSnowIce(curves{1},curves{2});
-        initial=initialInterfaces(file,manual);
+        initial=initialInterfaces(file);
         depths=initial(isfinite(initial));
         for j=1:3
             if ~isempty(manual{j}), depths=[depths,manual{j}(:,2)']; end %#ok<AGROW>
@@ -78,20 +78,15 @@ for ib=1:numel(files)
             ax=nexttile(layout,k);
             plotInterpolatedSamples(ax,times{k},z,data{k}');
             hold(ax,'on'); set(ax,'YDir','reverse','Color',[0.88 0.88 0.88]);
-            ylim(ax,yLimits); xlim(ax,[min(times{k}),max(times{k})]);
+            ylim(ax,yLimits); xlim(ax,[min(times{k})-3,max(times{k})]);
             colormap(ax,cmaps{k}); clim(ax,limits{k}); colorbar(ax);
             ylabel(ax,'Distance below sensor 1 (m)');
             title(ax,titles{k},'Interpreter','tex');
             datetick(ax,'x','dd-mmm','keeplimits'); ax.XTickLabelRotation=0;
             for j=1:3
                 if ~isempty(curves{j})
-                    plot(ax,curves{j}(:,1),curves{j}(:,2),'-','Color',colors{j}, ...
-                        'LineWidth',2.0,'HandleVisibility','off');
-                end
-                if ~isempty(manual{j})
-                    scatter(ax,manual{j}(:,1),manual{j}(:,2),22,'o', ...
-                        'MarkerFaceColor',colors{j},'MarkerEdgeColor',colors{j}*0.68, ...
-                        'LineWidth',0.6,'HandleVisibility','off');
+                    plot(ax,curves{j}(:,1),curves{j}(:,2),':','Color',colors{j}, ...
+                        'LineWidth',3.0,'HandleVisibility','off');
                 end
                 if isfinite(initial(j))
                     scatter(ax,times{k}(1),initial(j),58,'d','MarkerFaceColor','w', ...
@@ -99,9 +94,12 @@ for ib=1:numel(files)
                 end
             end
         end
+        legendText='Interpolated interfaces: dotted lines';
+        if any(isfinite(initial))
+            legendText=[legendText '   |   Initial deployment interfaces: open diamonds'];
+        end
         annotation(fig,'textbox',[0.03 0.015 0.94 0.04], ...
-            'String',['Interpolated interfaces: colored lines   |   A03 manual detections: filled circles' ...
-            '   |   Initial deployment reference: open diamonds'], ...
+            'String',legendText, ...
             'EdgeColor','none','HorizontalAlignment','center','FontSize',10);
         sgtitle(layout,sprintf('%s | SIMBA thermistor chain | sensor 1 at z=0; positive downward',buoyID), ...
             'Interpreter','none');
@@ -149,7 +147,7 @@ for j=1:3
 end
 end
 
-function initial=initialInterfaces(file,points)
+function initial=initialInterfaces(file)
 % Reproduce A05's deployment-reference priority using NC global attributes.
 initial=nan(1,3);
 snow=readAttribute(file,'initial_snow_depth_m');
@@ -168,7 +166,6 @@ end
 if isfinite(airID), initial(1)=(airID-1)*0.02; end
 if isfinite(snowIceID), initial(2)=(snowIceID-1)*0.02; end
 if isfinite(iceWaterID), initial(3)=(iceWaterID-1)*0.02; end
-if ~isfinite(initial(2))&&~isempty(points{2}), initial(2)=points{2}(1,2); end
 if ~isfinite(initial(1))&&isfinite(initial(2))&&isfinite(snow), initial(1)=initial(2)-snow; end
 if ~isfinite(initial(3))&&isfinite(initial(2))&&isfinite(ice), initial(3)=initial(2)+ice; end
 end

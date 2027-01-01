@@ -11,6 +11,7 @@ The raw buoy CSVs and deployment PDFs were downloaded from the [Sea Ice Portal](
 | `export_netcdf/*.nc` | 73 buoy datasets, including snow and ice thickness |
 | `manual_interfaces/*.csv` | Reviewed interface picks |
 | `deployment_metadata.csv` | Initial snow depth, ice thickness, and interface references |
+| `buoy_source_dois.csv` | Original-measurement DOIs linked by the Sea Ice Portal, where available |
 | `figures/` | Map and seasonal thickness figure; example buoy overview |
 | `S01*`, `A02*`, `A03*`, `S03*`, `S04*` | Import, manual selection, export, and plotting scripts |
 
@@ -34,6 +35,8 @@ ice thickness  = ice–water depth − snow–ice depth
 ```
 
 The interfaces are interpolated from reviewed picks on each stream's actual observation times. Snow thickness is constrained to be nonnegative; unavailable estimates are NaN. The files also contain the original manual picks on `time_manual`, screened GPS positions from the buoy TS files, original CSV GPS positions, and deployment metadata as global attributes. Time is in days since 1970-01-01 UTC. Temperature gradient and heating time derivative are calculated for figures and are not saved in NetCDF. The exported thickness series are not smoothed.
+
+Where the Sea Ice Portal links a PANGAEA record for the original buoy measurements, its DOI is stored as the NetCDF global attribute `source_measurements_doi`. These source records are separate from the interfaces picked for this repository. Running `S03_export_SIMBA_netcdf` without overwrite also adds missing source DOIs to existing NetCDF files.
 
 ## Plot the included data
 
