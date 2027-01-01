@@ -1,5 +1,6 @@
 function S04a_plot_SIMBA_netcdf(buoyFilter,ncDir,plotDir)
 % S04A_PLOT_SIMBA_NETCDF Plot the four analysis panels from NetCDF alone.
+% Display colors interpolate between real observation times and sensor depths.
 % S04a_plot_SIMBA_netcdf() plots every exported buoy.
 % S04a_plot_SIMBA_netcdf('2012T29') plots one buoy.
 % Optional ncDir and plotDir permit use with copied NetCDF files.
@@ -75,7 +76,7 @@ for ib=1:numel(files)
         layout.Units='normalized'; layout.Position=[0.035 0.08 0.93 0.86];
         for k=1:4
             ax=nexttile(layout,k);
-            plotGriddedCells(ax,times{k},z,data{k}');
+            plotInterpolatedSamples(ax,times{k},z,data{k}');
             hold(ax,'on'); set(ax,'YDir','reverse','Color',[0.88 0.88 0.88]);
             ylim(ax,yLimits); xlim(ax,[min(times{k}),max(times{k})]);
             colormap(ax,cmaps{k}); clim(ax,limits{k}); colorbar(ax);
@@ -244,15 +245,21 @@ else
 end
 end
 
-function plotGriddedCells(ax,timeCenters,depthCenters,C)
-% A05's flat-cell rendering preserves uneven measurement timestamps.
-xEdges=centersToEdges(timeCenters(:)');
-zEdges=centersToEdges(depthCenters(:)');
-if size(C,2)~=numel(timeCenters)||size(C,1)~=numel(depthCenters)
+function plotInterpolatedSamples(ax,timeCenters,depthCenters,C)
+% Interpolate only the displayed colors. Surface vertices use the true
+% observation times and sensor depths; the NetCDF samples are unchanged.
+t=double(timeCenters(:)'); z=double(depthCenters(:)');
+if size(C,2)~=numel(t)||size(C,1)~=numel(z)
     error('Data matrix size does not match the time/depth vectors.');
 end
-Cpad=[C,C(:,end);C(end,:),C(end,end)];
-pcolor(ax,xEdges,zEdges,Cpad); shading(ax,'flat');
+xEdges=centersToEdges(t);
+zEdges=centersToEdges(z);
+xNodes=[xEdges(1),t,xEdges(end)];
+zNodes=[zEdges(1),z,zEdges(end)];
+values=C([1,1:size(C,1),size(C,1)], ...
+    [1,1:size(C,2),size(C,2)]);
+surfaceHandle=pcolor(ax,xNodes,zNodes,values);
+set(surfaceHandle,'FaceColor','interp','EdgeColor','none');
 end
 
 function edges=centersToEdges(centers)
