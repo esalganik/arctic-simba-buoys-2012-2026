@@ -1,5 +1,7 @@
 # Arctic SIMBA buoy data, 2012–2026
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25866737.svg)](https://doi.org/10.5281/zenodo.25866737)
+
 This repository contains measurements and derived snow and ice thickness for 73 Arctic Snow and Ice Mass Balance Array (SIMBA) buoys. Each buoy has environmental temperature, temperature changes after 30 and 120 seconds of heating, reviewed air–snow, snow–ice, and ice–water interfaces, and GPS positions. The instrument is described by [Jackson et al. (2013)](https://doi.org/10.1175/JTECH-D-13-00058.1).
 
 The raw buoy CSVs and deployment PDFs were downloaded from the [Sea Ice Portal](https://data.meereisportal.de/relaunch/buoy.php?buoytype=TB&region=n&buoystate=all&expedition=all&submit1=To+sue&active-tab1=method&ice-type=buoy&lang=de&timeline=buoy&active-tab2=buoy&showMaps=y&dateRepeat=n); see [Grosfeld et al. (2016)](https://doi.org/10.2312/polfor.2016.011). Raw files are not included in this repository.
