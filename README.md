@@ -26,7 +26,7 @@ The raw buoy CSVs and deployment PDFs were downloaded from the [Sea Ice Portal](
 
 For each suffix, the file contains `air_snow_interface_*`, `snow_ice_interface_*`, `ice_water_interface_*`, `snow_thickness_*`, and `ice_thickness_*`. The `*` is the suffix in the table; for example, `snow_thickness_temperature` and `ice_thickness_heating030`.
 
-Depth is in metres, positive downward, with **zero at the initial snow–ice interface**. At a given time, thickness can also be calculated from the stored interface depths:
+Depth is in metres, positive downward, with **zero at the initial snow–ice interface**. If the deployment report does not locate this interface, the first reviewed snow–ice pick sets the reference. At a given time, thickness can also be calculated from the stored interface depths:
 
 ```text
 snow thickness = snow–ice depth − air–snow depth
@@ -45,7 +45,7 @@ S04a_plot_SIMBA_netcdf              % Four-panel overview for each buoy
 S04b_plot_SIMBA_map_and_thickness   % Buoy tracks and seasonal thickness
 ```
 
-The map requires Mapping Toolbox. Figures are written to `plots/`; the seasonal thickness display uses a seven-day running mean.
+The map requires Mapping Toolbox. Figures are written to `plots/`; the seasonal thickness display uses a seven-day running mean. Buoy overviews show interpolated interfaces as dotted lines and deployment interface markers where available; manual picks remain in the NetCDF files.
 
 ![Buoy tracks and seasonal snow and ice thickness](figures/SIMBA_map_and_seasonal_thickness.png)
 
