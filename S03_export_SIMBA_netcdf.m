@@ -72,8 +72,8 @@ for ib=1:numel(files)
         nSkipped=nSkipped+1; continue
     end
     depth=z-referenceDepth;
-    tempFile=[outFile '.partial'];
-    if isfile(tempFile), delete(tempFile); end
+    % A unique work file avoids a stale or locked file from an interrupted run.
+    tempFile=[tempname(outDir) '.partial'];
     try
         writeDepth(tempFile,depth);
         writeTime(tempFile,'time_temperature',tT);
@@ -101,17 +101,59 @@ for ib=1:numel(files)
         writeManualPicks(tempFile,picks,referenceDepth);
         writeGlobalAttributes(tempFile,buoyID,initial,referenceDepth,referenceSource, ...
             nnz(cellfun(@isempty,picks)));
-        if isfile(outFile), delete(outFile); end
-        movefile(tempFile,outFile);
+        replaceNetCDF(tempFile,outFile);
         nWritten=nWritten+1;
         fprintf('[%d/%d] %s: wrote %s\n',ib,numel(files),buoyID,outFile);
     catch ME
-        if isfile(tempFile), delete(tempFile); end
+        if isfile(tempFile)
+            try
+                delete(tempFile);
+            catch cleanupError
+                warning('%s: could not remove temporary file %s: %s', ...
+                    buoyID,tempFile,cleanupError.message);
+            end
+        end
         warning('%s: NetCDF export failed: %s',buoyID,ME.message);
         nSkipped=nSkipped+1;
     end
 end
 fprintf('NetCDF export complete: %d written, %d skipped. Folder: %s\n',nWritten,nSkipped,outDir);
+end
+
+function replaceNetCDF(tempFile,outFile)
+% Keep the previous complete export until the new file is fully written.
+if ~isfile(outFile)
+    [ok,msg]=movefile(tempFile,outFile);
+    if ~ok, error('Could not install NetCDF file %s: %s',outFile,msg); end
+    return
+end
+[~,token]=fileparts(tempname(fileparts(outFile)));
+backupFile=[outFile '.' token '.backup'];
+[ok,msg]=movefile(outFile,backupFile);
+if ~ok, error('Could not protect existing NetCDF file %s: %s',outFile,msg); end
+try
+    [ok,msg]=movefile(tempFile,outFile);
+catch installError
+    ok=false; msg=installError.message;
+end
+if ~ok
+    try
+        [restored,restoreMsg]=movefile(backupFile,outFile);
+    catch restoreError
+        restored=false; restoreMsg=restoreError.message;
+    end
+    if ~restored
+        error(['Could not install new NetCDF file: %s. Previous file remains at %s; ' ...
+            'automatic restore failed: %s'],msg,backupFile,restoreMsg);
+    end
+    error('Could not install new NetCDF file %s: %s. Previous file was restored.',outFile,msg);
+end
+try
+    delete(backupFile);
+catch cleanupError
+    warning('New NetCDF file was installed, but backup %s could not be removed: %s', ...
+        backupFile,cleanupError.message);
+end
 end
 
 function picks=readA03Picks(file)
